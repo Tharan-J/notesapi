@@ -1,6 +1,7 @@
 package com.notesapi.notesapi.service;
 
 import com.notesapi.notesapi.model.Note;
+import com.notesapi.notesapi.repository.NoteRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -8,20 +9,20 @@ import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 /**
- * Service layer containing business logic and managing the in-memory collections (for Stage 3).
+ * Service layer containing business logic and delegating to NoteRepository (for Stage 4).
  */
 public class NoteService {
 
-    private final List<Note> notes = new CopyOnWriteArrayList<>();
-    private final AtomicLong idSequence = new AtomicLong(1);
+    // Stage 4: Service manually instantiates Repository using 'new'
+    private final NoteRepository noteRepository = new NoteRepository();
 
     public List<Note> getNotes(Boolean favorite, int page, int size) {
-        List<Note> filtered = notes.stream()
+        List<Note> allNotes = noteRepository.findAll();
+
+        List<Note> filtered = allNotes.stream()
                 .filter(note -> favorite == null || Objects.equals(note.getFavorite(), favorite))
                 .collect(Collectors.toList());
 
@@ -34,9 +35,7 @@ public class NoteService {
     }
 
     public Note getNoteById(Long id) {
-        return notes.stream()
-                .filter(note -> Objects.equals(note.getId(), id))
-                .findFirst()
+        return noteRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Note not found"));
     }
 
@@ -48,13 +47,11 @@ public class NoteService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Content is required");
         }
 
-        requestNote.setId(idSequence.getAndIncrement());
         requestNote.setFavorite(requestNote.getFavorite() != null ? requestNote.getFavorite() : false);
         requestNote.setCreatedAt(LocalDateTime.now());
         requestNote.setUpdatedAt(LocalDateTime.now());
 
-        notes.add(requestNote);
-        return requestNote;
+        return noteRepository.save(requestNote);
     }
 
     public Note updateNote(Long id, Note requestNote) {
@@ -74,19 +71,19 @@ public class NoteService {
         }
         foundNote.setUpdatedAt(LocalDateTime.now());
 
-        return foundNote;
+        return noteRepository.save(foundNote);
     }
 
     public Note toggleFavorite(Long id, Boolean favorite) {
         Note foundNote = getNoteById(id);
         foundNote.setFavorite(favorite);
         foundNote.setUpdatedAt(LocalDateTime.now());
-        return foundNote;
+        return noteRepository.save(foundNote);
     }
 
     public void deleteNote(Long id) {
-        boolean removed = notes.removeIf(note -> Objects.equals(note.getId(), id));
-        if (!removed) {
+        boolean deleted = noteRepository.deleteById(id);
+        if (!deleted) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Note not found");
         }
     }
