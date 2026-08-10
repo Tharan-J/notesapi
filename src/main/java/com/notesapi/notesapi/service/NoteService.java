@@ -32,12 +32,11 @@ public class NoteService {
             return Collections.emptyList();
         }
         int end = Math.min(start + size, filtered.size());
-        List<Note> paginated = filtered.subList(start, end);
-
-        // Map domain objects to response DTOs
-        return paginated.stream()
+        List<NoteResponse> paginated = filtered.subList(start, end).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
+
+        return paginated;
     }
 
     public NoteResponse getNoteById(Long id) {
@@ -46,14 +45,6 @@ public class NoteService {
     }
 
     public NoteResponse createNote(NoteRequest request) {
-        // Manual validation (to be improved in validation stage)
-        if (request.getTitle() == null || request.getTitle().trim().isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Title is required");
-        }
-        if (request.getContent() == null || request.getContent().trim().isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Content is required");
-        }
-
         Note note = new Note();
         note.setTitle(request.getTitle());
         note.setContent(request.getContent());
@@ -67,13 +58,6 @@ public class NoteService {
 
     public NoteResponse updateNote(Long id, NoteRequest request) {
         Note foundNote = findNoteById(id);
-
-        if (request.getTitle() == null || request.getTitle().trim().isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Title is required");
-        }
-        if (request.getContent() == null || request.getContent().trim().isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Content is required");
-        }
 
         foundNote.setTitle(request.getTitle());
         foundNote.setContent(request.getContent());
@@ -102,13 +86,11 @@ public class NoteService {
         }
     }
 
-    // Helper method to find note entity by ID or throw exception
     private Note findNoteById(Long id) {
         return noteRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Note not found"));
     }
 
-    // Manual mapping from domain Note to DTO NoteResponse
     private NoteResponse mapToResponse(Note note) {
         return new NoteResponse(
                 note.getId(),

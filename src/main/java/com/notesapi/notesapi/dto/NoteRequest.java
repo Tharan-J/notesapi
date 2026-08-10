@@ -1,12 +1,21 @@
 package com.notesapi.notesapi.dto;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 /**
  * Data Transfer Object representing a note creation/update request.
- * Contains only the fields clients are allowed to send.
+ * Contains bean validation constraints for request body verification.
  */
 public class NoteRequest {
+
+    @NotBlank(message = "Title is required")
+    @Size(max = 100, message = "Title must not exceed 100 characters")
     private String title;
+
+    @NotBlank(message = "Content is required")
     private String content;
+
     private Boolean favorite;
 
     public NoteRequest() {

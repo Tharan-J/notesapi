@@ -1,8 +1,10 @@
 package com.notesapi.notesapi.controller;
 
+import com.notesapi.notesapi.dto.FavoriteRequest;
 import com.notesapi.notesapi.dto.NoteRequest;
 import com.notesapi.notesapi.dto.NoteResponse;
 import com.notesapi.notesapi.service.NoteService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -32,19 +34,22 @@ public class NoteController {
     }
 
     @PostMapping
-    public ResponseEntity<NoteResponse> createNote(@RequestBody NoteRequest request) {
+    public ResponseEntity<NoteResponse> createNote(@Valid @RequestBody NoteRequest request) {
         NoteResponse createdNote = noteService.createNote(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdNote);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<NoteResponse> updateNote(@PathVariable Long id, @RequestBody NoteRequest request) {
+    public ResponseEntity<NoteResponse> updateNote(@PathVariable Long id, @Valid @RequestBody NoteRequest request) {
         NoteResponse updatedNote = noteService.updateNote(id, request);
         return ResponseEntity.ok(updatedNote);
     }
 
     @PatchMapping("/{id}/favorite")
-    public ResponseEntity<NoteResponse> toggleFavorite(@PathVariable Long id, @RequestBody NoteRequest request) {
+    public ResponseEntity<NoteResponse> toggleFavorite(
+            @PathVariable Long id, 
+            @Valid @RequestBody FavoriteRequest request) {
+        
         NoteResponse updatedNote = noteService.toggleFavorite(id, request.getFavorite());
         return ResponseEntity.ok(updatedNote);
     }
