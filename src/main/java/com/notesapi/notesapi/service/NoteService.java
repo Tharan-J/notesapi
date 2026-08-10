@@ -2,10 +2,9 @@ package com.notesapi.notesapi.service;
 
 import com.notesapi.notesapi.dto.NoteRequest;
 import com.notesapi.notesapi.dto.NoteResponse;
+import com.notesapi.notesapi.exception.NoteNotFoundException;
 import com.notesapi.notesapi.model.Note;
 import com.notesapi.notesapi.repository.NoteRepository;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -82,13 +81,13 @@ public class NoteService {
     public void deleteNote(Long id) {
         boolean deleted = noteRepository.deleteById(id);
         if (!deleted) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Note not found");
+            throw new NoteNotFoundException(id);
         }
     }
 
     private Note findNoteById(Long id) {
         return noteRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Note not found"));
+                .orElseThrow(() -> new NoteNotFoundException(id));
     }
 
     private NoteResponse mapToResponse(Note note) {
