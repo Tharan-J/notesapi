@@ -18,7 +18,12 @@ import java.util.List;
 public class NoteController {
 
     private static final Logger logger = LoggerFactory.getLogger(NoteController.class);
-    private final NoteService noteService = new NoteService();
+    private final NoteService noteService;
+
+    // Constructor Injection (Spring automatically injects NoteService bean, no @Autowired required)
+    public NoteController(NoteService noteService) {
+        this.noteService = noteService;
+    }
 
     @GetMapping
     public ResponseEntity<List<NoteResponse>> getNotes(

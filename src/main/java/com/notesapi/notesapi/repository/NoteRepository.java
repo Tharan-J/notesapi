@@ -1,6 +1,7 @@
 package com.notesapi.notesapi.repository;
 
 import com.notesapi.notesapi.model.Note;
+import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
@@ -9,8 +10,9 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Repository layer managing in-memory storage of Note entities.
- * Decouples service logic from persistence details.
+ * Annotated with @Repository to register as a Spring Bean.
  */
+@Repository
 public class NoteRepository {
 
     private final List<Note> notes = new CopyOnWriteArrayList<>();
@@ -31,8 +33,6 @@ public class NoteRepository {
             note.setId(idSequence.getAndIncrement());
             notes.add(note);
         } else {
-            // Update scenario - since it's in-memory, changes are already reflected in the object reference.
-            // But we ensure it exists or perform a replacement if necessary.
             int index = -1;
             for (int i = 0; i < notes.size(); i++) {
                 if (notes.get(i).getId().equals(note.getId())) {

@@ -1,10 +1,12 @@
 package com.notesapi.notesapi.service;
 
+import com.notesapi.notesapi.config.NoteAppProperties;
 import com.notesapi.notesapi.dto.NoteRequest;
 import com.notesapi.notesapi.dto.NoteResponse;
 import com.notesapi.notesapi.exception.NoteNotFoundException;
 import com.notesapi.notesapi.model.Note;
 import com.notesapi.notesapi.repository.NoteRepository;
+import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -14,23 +16,36 @@ import java.util.stream.Collectors;
 
 /**
  * Service layer orchestrating domain operations and converting between DTOs and entities.
+ * Registered as a @Service bean using constructor injection.
  */
+@Service
 public class NoteService {
 
-    private final NoteRepository noteRepository = new NoteRepository();
+    private final NoteRepository noteRepository;
+    private final NoteAppProperties noteAppProperties;
+
+    // Constructor Injection (Spring automatically injects beans, no @Autowired required)
+    public NoteService(NoteRepository noteRepository, NoteAppProperties noteAppProperties) {
+        this.noteRepository = noteRepository;
+        this.noteAppProperties = noteAppProperties;
+    }
 
     public List<NoteResponse> getNotes(Boolean favorite, int page, int size) {
+        // Enforce pagination boundaries using configured limits
+        int pageSize = size <= 0 ? noteAppProperties.getDefaultPageSize() : Math.min(size, noteAppProperties.getMaxPageSize());
+        int pageIndex = Math.max(page, 0);
+
         List<Note> allNotes = noteRepository.findAll();
 
         List<Note> filtered = allNotes.stream()
                 .filter(note -> favorite == null || Objects.equals(note.getFavorite(), favorite))
                 .collect(Collectors.toList());
 
-        int start = page * size;
+        int start = pageIndex * pageSize;
         if (start >= filtered.size()) {
             return Collections.emptyList();
         }
-        int end = Math.min(start + size, filtered.size());
+        int end = Math.min(start + pageSize, filtered.size());
         List<NoteResponse> paginated = filtered.subList(start, end).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
