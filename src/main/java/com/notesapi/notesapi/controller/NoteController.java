@@ -1,6 +1,7 @@
 package com.notesapi.notesapi.controller;
 
-import com.notesapi.notesapi.model.Note;
+import com.notesapi.notesapi.dto.NoteRequest;
+import com.notesapi.notesapi.dto.NoteResponse;
 import com.notesapi.notesapi.service.NoteService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,40 +13,39 @@ import java.util.List;
 @RequestMapping("/notes")
 public class NoteController {
 
-    // Stage 3: Controller manually instantiates Service using 'new'
     private final NoteService noteService = new NoteService();
 
     @GetMapping
-    public ResponseEntity<List<Note>> getNotes(
+    public ResponseEntity<List<NoteResponse>> getNotes(
             @RequestParam(required = false) Boolean favorite,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         
-        List<Note> notes = noteService.getNotes(favorite, page, size);
+        List<NoteResponse> notes = noteService.getNotes(favorite, page, size);
         return ResponseEntity.ok(notes);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Note> getNoteById(@PathVariable Long id) {
-        Note note = noteService.getNoteById(id);
+    public ResponseEntity<NoteResponse> getNoteById(@PathVariable Long id) {
+        NoteResponse note = noteService.getNoteById(id);
         return ResponseEntity.ok(note);
     }
 
     @PostMapping
-    public ResponseEntity<Note> createNote(@RequestBody Note requestNote) {
-        Note createdNote = noteService.createNote(requestNote);
+    public ResponseEntity<NoteResponse> createNote(@RequestBody NoteRequest request) {
+        NoteResponse createdNote = noteService.createNote(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdNote);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Note> updateNote(@PathVariable Long id, @RequestBody Note requestNote) {
-        Note updatedNote = noteService.updateNote(id, requestNote);
+    public ResponseEntity<NoteResponse> updateNote(@PathVariable Long id, @RequestBody NoteRequest request) {
+        NoteResponse updatedNote = noteService.updateNote(id, request);
         return ResponseEntity.ok(updatedNote);
     }
 
     @PatchMapping("/{id}/favorite")
-    public ResponseEntity<Note> toggleFavorite(@PathVariable Long id, @RequestBody Note requestNote) {
-        Note updatedNote = noteService.toggleFavorite(id, requestNote.getFavorite());
+    public ResponseEntity<NoteResponse> toggleFavorite(@PathVariable Long id, @RequestBody NoteRequest request) {
+        NoteResponse updatedNote = noteService.toggleFavorite(id, request.getFavorite());
         return ResponseEntity.ok(updatedNote);
     }
 
