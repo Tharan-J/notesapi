@@ -1,12 +1,15 @@
 package com.notesapi.notesapi.controller;
 
+import com.notesapi.notesapi.model.Note;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
@@ -15,37 +18,36 @@ import java.util.stream.Collectors;
 @RequestMapping("/notes")
 public class NoteController {
 
-    // Stage 1: In-memory unstructured storage in the controller itself
-    private final List<Map<String, Object>> notes = new CopyOnWriteArrayList<>();
+    // Stage 2: In-memory structured storage of Note objects inside the controller
+    private final List<Note> notes = new CopyOnWriteArrayList<>();
     private final AtomicLong idSequence = new AtomicLong(1);
 
     @GetMapping
-    public ResponseEntity<List<Map<String, Object>>> getNotes(
+    public ResponseEntity<List<Note>> getNotes(
             @RequestParam(required = false) Boolean favorite,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
-        
-        // Filter logic inside the controller
-        List<Map<String, Object>> filtered = notes.stream()
-                .filter(note -> favorite == null || Objects.equals(note.get("favorite"), favorite))
+
+        // Filter by favorite in the controller
+        List<Note> filtered = notes.stream()
+                .filter(note -> favorite == null || Objects.equals(note.getFavorite(), favorite))
                 .collect(Collectors.toList());
 
-        // Pagination logic inside the controller
+        // Paginate in the controller
         int start = page * size;
         if (start >= filtered.size()) {
             return ResponseEntity.ok(Collections.emptyList());
         }
         int end = Math.min(start + size, filtered.size());
-        List<Map<String, Object>> paginated = filtered.subList(start, end);
+        List<Note> paginated = filtered.subList(start, end);
 
         return ResponseEntity.ok(paginated);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Map<String, Object>> getNoteById(@PathVariable Long id) {
-        // Linear scan inside the controller
-        Map<String, Object> foundNote = notes.stream()
-                .filter(note -> Objects.equals(note.get("id"), id))
+    public ResponseEntity<Note> getNoteById(@PathVariable Long id) {
+        Note foundNote = notes.stream()
+                .filter(note -> Objects.equals(note.getId(), id))
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Note not found"));
 
@@ -53,82 +55,68 @@ public class NoteController {
     }
 
     @PostMapping
-    public ResponseEntity<Map<String, Object>> createNote(@RequestBody Map<String, Object> requestBody) {
-        // Validation done manually inside controller
-        String title = (String) requestBody.get("title");
-        String content = (String) requestBody.get("content");
-        
-        if (title == null || title.trim().isEmpty()) {
+    public ResponseEntity<Note> createNote(@RequestBody Note requestNote) {
+        // Validation of request fields in the controller
+        if (requestNote.getTitle() == null || requestNote.getTitle().trim().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Title is required");
         }
-        if (content == null || content.trim().isEmpty()) {
+        if (requestNote.getContent() == null || requestNote.getContent().trim().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Content is required");
         }
 
-        Map<String, Object> newNote = new LinkedHashMap<>();
-        newNote.put("id", idSequence.getAndIncrement());
-        newNote.put("title", title);
-        newNote.put("content", content);
-        newNote.put("favorite", requestBody.getOrDefault("favorite", false));
-        newNote.put("createdAt", LocalDateTime.now().toString());
-        newNote.put("updatedAt", LocalDateTime.now().toString());
+        requestNote.setId(idSequence.getAndIncrement());
+        requestNote.setFavorite(requestNote.getFavorite() != null ? requestNote.getFavorite() : false);
+        requestNote.setCreatedAt(LocalDateTime.now());
+        requestNote.setUpdatedAt(LocalDateTime.now());
 
-        notes.add(newNote);
-        return ResponseEntity.status(HttpStatus.CREATED).body(newNote);
+        notes.add(requestNote);
+        return ResponseEntity.status(HttpStatus.CREATED).body(requestNote);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Map<String, Object>> updateNote(
-            @PathVariable Long id, 
-            @RequestBody Map<String, Object> requestBody) {
-        
-        Map<String, Object> foundNote = notes.stream()
-                .filter(note -> Objects.equals(note.get("id"), id))
+    public ResponseEntity<Note> updateNote(@PathVariable Long id, @RequestBody Note requestNote) {
+        Note foundNote = notes.stream()
+                .filter(note -> Objects.equals(note.getId(), id))
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Note not found"));
 
-        String title = (String) requestBody.get("title");
-        String content = (String) requestBody.get("content");
-
-        if (title == null || title.trim().isEmpty()) {
+        if (requestNote.getTitle() == null || requestNote.getTitle().trim().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Title is required");
         }
-        if (content == null || content.trim().isEmpty()) {
+        if (requestNote.getContent() == null || requestNote.getContent().trim().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Content is required");
         }
 
-        foundNote.put("title", title);
-        foundNote.put("content", content);
-        foundNote.put("favorite", requestBody.getOrDefault("favorite", foundNote.get("favorite")));
-        foundNote.put("updatedAt", LocalDateTime.now().toString());
+        foundNote.setTitle(requestNote.getTitle());
+        foundNote.setContent(requestNote.getContent());
+        if (requestNote.getFavorite() != null) {
+            foundNote.setFavorite(requestNote.getFavorite());
+        }
+        foundNote.setUpdatedAt(LocalDateTime.now());
 
         return ResponseEntity.ok(foundNote);
     }
 
     @PatchMapping("/{id}/favorite")
-    public ResponseEntity<Map<String, Object>> toggleFavorite(
-            @PathVariable Long id,
-            @RequestBody Map<String, Object> requestBody) {
-
-        Map<String, Object> foundNote = notes.stream()
-                .filter(note -> Objects.equals(note.get("id"), id))
+    public ResponseEntity<Note> toggleFavorite(@PathVariable Long id, @RequestBody Note requestNote) {
+        Note foundNote = notes.stream()
+                .filter(note -> Objects.equals(note.getId(), id))
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Note not found"));
 
-        Boolean favorite = (Boolean) requestBody.get("favorite");
-        if (favorite == null) {
+        if (requestNote.getFavorite() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Favorite status is required");
         }
 
-        foundNote.put("favorite", favorite);
-        foundNote.put("updatedAt", LocalDateTime.now().toString());
+        foundNote.setFavorite(requestNote.getFavorite());
+        foundNote.setUpdatedAt(LocalDateTime.now());
 
         return ResponseEntity.ok(foundNote);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteNote(@PathVariable Long id) {
-        boolean removed = notes.removeIf(note -> Objects.equals(note.get("id"), id));
+        boolean removed = notes.removeIf(note -> Objects.equals(note.getId(), id));
         if (!removed) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Note not found");
         }
